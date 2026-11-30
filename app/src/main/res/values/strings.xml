@@ -89,27 +89,39 @@
     <string name="turn_with_phone">Turn sideways with the phone</string>
     <string name="back">Back</string>
     <plurals name="book_count">
-        <item quantity="one">The shelf order, %1$d book</item>
-        <item quantity="other">The shelf order, %1$d books</item>
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
     </plurals>
-    <string name="export_csv">Save as a spreadsheet (CSV)</string>
-    <string name="import_csv">Add from a spreadsheet (CSV)</string>
+    <string name="export_title">Export</string>
+    <string name="export_heading">Save the library as</string>
+    <string name="export_fmt_sheet">Spreadsheet (CSV)</string>
+    <string name="export_fmt_sheet_note">Shelf order, with sections and call numbers</string>
+    <string name="export_fmt_goodreads">Goodreads (CSV)</string>
+    <string name="export_fmt_goodreads_note">LibraryThing and StoryGraph read it too</string>
+    <string name="export_fmt_librarything">LibraryThing (tab-delimited)</string>
+    <string name="export_fmt_json">Backup (JSON)</string>
+    <string name="export_fmt_json_note">Every record, to restore from</string>
     <plurals name="exported">
         <item quantity="one">Saved %1$d book to the file.</item>
         <item quantity="other">Saved %1$d books to the file.</item>
     </plurals>
     <string name="export_failed">Couldn\'t save the file.</string>
-    <plurals name="imported">
-        <item quantity="one">Added %1$d book.</item>
-        <item quantity="other">Added %1$d books.</item>
+    <string name="import_title">Import a library file</string>
+    <string name="import_note">LibraryThing, Goodreads, StoryGraph or any CSV</string>
+    <!-- The result line: "712 books added, 9 already here, 3 skipped" -->
+    <plurals name="import_added">
+        <item quantity="one">%1$d book added</item>
+        <item quantity="other">%1$d books added</item>
     </plurals>
-    <!-- After "Added N books." when the file also had books the catalog already had -->
-    <plurals name="import_had">
-        <item quantity="one">%1$d was here already.</item>
-        <item quantity="other">%1$d were here already.</item>
-    </plurals>
+    <string name="import_already">%1$d already here</string>
+    <string name="import_skipped">%1$d skipped</string>
     <string name="import_none">That file has no books in it.</string>
+    <string name="import_unknown">That isn\'t a library file I know.</string>
     <string name="import_failed">Couldn\'t read that file.</string>
+    <string name="skipped_title">Skipped rows</string>
+    <string name="skipped_row">Row %1$d</string>
+    <string name="skipped_no_title">No title, ISBN or LCCN.</string>
+    <string name="skipped_not_book">Not a book record.</string>
 
     <string name="manual_title">Type a number</string>
     <string name="manual_label">ISBN, or LCCN from the copyright page</string>

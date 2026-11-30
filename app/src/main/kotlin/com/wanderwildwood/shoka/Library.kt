@@ -642,14 +642,14 @@ class Library(app: Application) : AndroidViewModel(app) {
         syncNow()
     }
 
-    /** Writes the shelf order as a spreadsheet. Returns how many books went in, or null on failure. */
-    suspend fun export(uri: Uri): Int? = withContext(Dispatchers.IO) {
+    /** Writes the shelf in [format]. Returns how many books went in, or null on failure. */
+    suspend fun export(uri: Uri, format: ExportFormat): Int? = withContext(Dispatchers.IO) {
         runCatching {
             val rows = shelf.value
-            val text = Csv.write(rows, system.value, ::sectionName)
+            val text = LibraryExport.write(format, rows, system.value, ::sectionName)
             val resolver = getApplication<Application>().contentResolver
             try {
-                resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
             } catch (e: Exception) {
                 // A file the reader chose and that is empty is worse than none.
                 runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }
@@ -659,28 +659,40 @@ class Library(app: Application) : AndroidViewModel(app) {
         }.getOrNull()
     }
 
-    /** How many books a spreadsheet had, and how many of them were new here. */
-    data class Imported(val read: Int, val added: Int)
+    /**
+     * What a library file did: its [format], how many books and unreadable rows it had ([read]),
+     * how many were added and how many the catalog had already, and the rows left out.
+     */
+    data class Imported(
+        val format: LibraryFormat,
+        val read: Int,
+        val added: Int,
+        val already: Int,
+        val skipped: List<Skipped>,
+    )
 
-    /** Adds what the file has that the catalog doesn't. Null when the file can't be read. */
+    /**
+     * Adds what the file has that the catalog doesn't: nothing already here is changed. The file is
+     * read and sorted out off the main thread, with no catalog asked about any row. Null when it can't be read.
+     */
     suspend fun import(uri: Uri): Imported? {
-        val text = withContext(Dispatchers.IO) {
+        val file = withContext(Dispatchers.IO) {
             runCatching {
-                getApplication<Application>().contentResolver.openInputStream(uri)!!
-                    .use { it.readBytes().toString(Charsets.UTF_8) }
+                val bytes = getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                LibraryImport.read(LibraryImport.decode(bytes))
             }.getOrNull()
         } ?: return null
+        if (file.format == LibraryFormat.UNKNOWN) return Imported(file.format, 0, 0, 0, emptyList())
         loaded.await()
-        val have = all.value.filterNot { it.deleted }
-        val fresh = runCatching { Csv.read(text, ::newId) }.getOrNull() ?: return null
-        val adding = fresh.filter { n -> have.none { h -> Csv.alreadyHere(h, n) } }.map { it.copy(modified = now()) }
+        val plan = withContext(Dispatchers.Default) { LibraryImport.plan(all.value, file.books) }
+        val adding = plan.adding.map { it.copy(id = newId(), modified = now()) }
         if (adding.isNotEmpty()) {
             all.update { it + adding }
             changed()
-            // A book still waiting for its catalog record when it was saved goes on waiting here.
+            // A book with a number and no record yet, or still waiting for its catalog, is looked up here.
             adding.filter { it.status == Status.LOOKING || it.status == Status.OFFLINE }.forEach { enqueue(it.id) }
         }
-        return Imported(read = fresh.size, added = adding.size)
+        return Imported(file.format, file.books.size + file.skipped.size, adding.size, plan.already, file.skipped)
     }
 
     private fun now() = System.currentTimeMillis()

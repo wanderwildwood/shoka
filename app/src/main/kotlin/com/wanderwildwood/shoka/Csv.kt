@@ -62,11 +62,28 @@ object Csv {
             s
         }
 
-    fun parse(text: String): List<List<String>> {
+    /**
+     * Quotes for a delimited file whose cells are separated by [delimiter]: a cell with the
+     * delimiter, a quote or a line break in it is wrapped in quotes and its quotes doubled.
+     */
+    internal fun quoted(s: String, delimiter: Char = ','): String =
+        if (s.any { it == delimiter || it == '"' || it == '\n' || it == '\r' }) {
+            "\"" + s.replace("\"", "\"\"") + "\""
+        } else {
+            s
+        }
+
+    /**
+     * Rows of cells. A quote opens a quoted cell only at the start of a cell (a quote in the middle of
+     * an unquoted cell is text, as in `5" tall`); inside one, a doubled quote is a quote and a
+     * line break stays in the cell. [delimiter] is a comma, a tab or a semicolon.
+     */
+    fun parse(text: String, delimiter: Char = ','): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val cell = StringBuilder()
         var quoted = false
+        var fieldStart = true
         var i = 0
         while (i < text.length) {
             val c = text[i]
@@ -74,12 +91,12 @@ object Csv {
                 if (c == '"' && i + 1 < text.length && text[i + 1] == '"') { cell.append('"'); i++ }
                 else if (c == '"') quoted = false
                 else cell.append(c)
-            } else when (c) {
-                '"' -> quoted = true
-                ',' -> { row.add(cell.toString()); cell.clear() }
-                '\r' -> {}
-                '\n' -> { row.add(cell.toString()); cell.clear(); rows.add(row); row = mutableListOf() }
-                else -> cell.append(c)
+            } else when {
+                c == '"' && fieldStart -> { quoted = true; fieldStart = false }
+                c == delimiter -> { row.add(cell.toString()); cell.clear(); fieldStart = true }
+                c == '\r' -> {}
+                c == '\n' -> { row.add(cell.toString()); cell.clear(); rows.add(row); row = mutableListOf(); fieldStart = true }
+                else -> { cell.append(c); fieldStart = false }
             }
             i++
         }

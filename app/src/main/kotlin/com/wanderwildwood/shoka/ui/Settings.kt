@@ -1,5 +1,7 @@
 package com.wanderwildwood.shoka.ui
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -18,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,7 +35,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mudita.mmd.components.switcher.SwitchMMD
 import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
+import com.wanderwildwood.shoka.ExportFormat
 import com.wanderwildwood.shoka.Library
+import com.wanderwildwood.shoka.LibraryFormat
+import com.wanderwildwood.shoka.Skipped
 import com.wanderwildwood.shoka.R
 import com.wanderwildwood.shoka.cloud.shownServer
 import kotlinx.coroutines.launch
@@ -43,8 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 
 /**
- * Behind the cog: the Nextcloud the catalog syncs with, and the shelf order out to a
- * spreadsheet and back. What a save or a read did stays under its row until the next one.
+ * Behind the cog: the Nextcloud the catalog syncs with, and the library out to a file and back (LibraryThing, Goodreads, StoryGraph, CSV, JSON). What a save or a read did stays under its row until the next one.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -58,25 +63,29 @@ fun SettingsScreen(lib: Library, onBack: () -> Unit, onAbout: () -> Unit) {
     var cloud by rememberSaveable { mutableStateOf(false) }
     var exported by rememberSaveable { mutableStateOf<String?>(null) }
     var imported by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var formatIndex by rememberSaveable { mutableStateOf(0) }
+    var skipped by remember { mutableStateOf<List<Skipped>>(emptyList()) }
+    var showSkipped by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
 
-    val save = rememberLauncherForActivityResult(FilesCreateDocument("text/csv")) { uri ->
+    val saved: (Uri?) -> Unit = { uri ->
         if (uri != null) scope.launch {
-            val n = lib.export(uri)
+            val n = lib.export(uri, ExportFormat.entries[formatIndex])
             exported = if (n == null) context.getString(R.string.export_failed)
             else context.resources.getQuantityString(R.plurals.exported, n, n)
         }
     }
+    // The file's type is fixed when the screen for naming it is asked for, so one for each.
+    val saveCsv = rememberLauncherForActivityResult(FilesCreateDocument(ExportFormat.SPREADSHEET.mime), saved)
+    val saveTsv = rememberLauncherForActivityResult(FilesCreateDocument(ExportFormat.LIBRARYTHING.mime), saved)
+    val saveJson = rememberLauncherForActivityResult(FilesCreateDocument(ExportFormat.JSON.mime), saved)
     val load = rememberLauncherForActivityResult(FilesOpenDocument(writable = false)) { uri ->
         if (uri != null) scope.launch {
             val r = lib.import(uri)
-            imported = when {
-                r == null -> context.getString(R.string.import_failed)
-                r.added == 0 && r.read == 0 -> context.getString(R.string.import_none)
-                else -> context.resources.getQuantityString(R.plurals.imported, r.added, r.added) +
-                    if (r.read > r.added) " " + context.resources.getQuantityString(R.plurals.import_had, r.read - r.added, r.read - r.added) else ""
-            }
+            skipped = r?.skipped.orEmpty()
+            imported = resultLine(context, r)
         }
     }
 
@@ -103,13 +112,18 @@ fun SettingsScreen(lib: Library, onBack: () -> Unit, onAbout: () -> Unit) {
             }
             item(key = "export") {
                 SettingRow(
-                    stringResource(R.string.export_csv),
+                    stringResource(R.string.export_title),
                     exported ?: pluralStringResource(R.plurals.book_count, books.size, books.size),
-                ) { save.launch("shelf-order.csv") }
+                ) { choosing = true }
             }
             item(key = "import") {
-                SettingRow(stringResource(R.string.import_csv), imported) {
-                    load.launch(arrayOf("text/*", "application/csv", "application/octet-stream"))
+                SettingRow(stringResource(R.string.import_title), imported ?: stringResource(R.string.import_note)) {
+                    load.launch(arrayOf("text/*", "application/json", "application/csv", "application/vnd.ms-excel", "application/octet-stream"))
+                }
+            }
+            if (skipped.isNotEmpty()) {
+                item(key = "skipped") {
+                    SettingRow(stringResource(R.string.skipped_title), stringResource(R.string.import_skipped, skipped.size)) { showSkipped = true }
                 }
             }
             item(key = "turn") {
@@ -148,6 +162,34 @@ fun SettingsScreen(lib: Library, onBack: () -> Unit, onAbout: () -> Unit) {
     }
 
     if (cloud) CloudDialog(lib) { cloud = false }
+    if (choosing) {
+        ExportDialog(dismiss = { choosing = false }) { f ->
+            choosing = false
+            formatIndex = f.ordinal
+            when (f) {
+                ExportFormat.SPREADSHEET, ExportFormat.GOODREADS -> saveCsv.launch(f.fileName)
+                ExportFormat.LIBRARYTHING -> saveTsv.launch(f.fileName)
+                ExportFormat.JSON -> saveJson.launch(f.fileName)
+            }
+        }
+    }
+    if (showSkipped && skipped.isNotEmpty()) SkippedDialog(skipped) { showSkipped = false }
+}
+
+/** The line under the import row: "712 books added, 9 already here, 3 skipped", or what went wrong. */
+private fun resultLine(context: Context, r: Library.Imported?): String {
+    val res = context.resources
+    return when {
+        r == null -> res.getString(R.string.import_failed)
+        r.format == LibraryFormat.UNKNOWN -> res.getString(R.string.import_unknown)
+        r.read == 0 -> res.getString(R.string.import_none)
+        else -> {
+            val parts = mutableListOf(res.getQuantityString(R.plurals.import_added, r.added, r.added))
+            if (r.already > 0) parts.add(res.getString(R.string.import_already, r.already))
+            if (r.skipped.isNotEmpty()) parts.add(res.getString(R.string.import_skipped, r.skipped.size))
+            parts.joinToString(", ")
+        }
+    }
 }
 
 /** A row that says what it is and, under it, what it is set to or what it last did. */
