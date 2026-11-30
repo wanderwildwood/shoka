@@ -64,7 +64,7 @@ object LibraryExport {
         return listOf(
             "", Csv.safe(b.title), Csv.safe(b.author), "", "", asText(isbn10), asText(isbn13), "0",
             "", "", "", "", Csv.safe(b.year), "",
-            "", slashDate(b.added), if (b.isFiction) b.genre.ifEmpty { Shelf.FICTION } else "", "", "", "",
+            "", slashDate(b.added), if (b.isFiction) Csv.safe(b.genre.ifEmpty { Shelf.FICTION }) else "", "", "", "",
             "", "", "", b.copies.toString(),
         )
     }

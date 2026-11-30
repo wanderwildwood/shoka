@@ -27,7 +27,12 @@ enum class LibraryFormat {
     UNKNOWN,
 }
 
-enum class SkipReason { NO_TITLE, NOT_A_BOOK }
+enum class SkipReason {
+    NO_TITLE,
+    NOT_A_BOOK,
+    /** The file ran out inside a quoted cell that began on this row, so the rows after it were not read. */
+    CUT_SHORT,
+}
 
 /** A row left out of an import. [row] counts records from 1; in a table the header is row 1. */
 data class Skipped(val row: Int, val reason: SkipReason)
@@ -85,7 +90,7 @@ object LibraryImport {
                 else strictUtf8(bytes) ?: String(bytes, Charset.forName("windows-1252"))
             }
         }
-        return text.trimStart('﻿')
+        return text.trimStart('\uFEFF')
     }
 
     /** UTF-16 text with no mark has a zero in every other byte (Latin letters), on the high side. */
@@ -117,12 +122,12 @@ object LibraryImport {
     /** The books in [text] and the rows left out. [now] stands in for a missing date added. */
     fun read(text: String, now: Long = System.currentTimeMillis()): ReadFile {
         if (text.isBlank()) return ReadFile(LibraryFormat.GENERIC_TABLE, emptyList(), emptyList())
-        val head = text.trimStart('﻿', ' ', '\t', '\r', '\n')
+        val head = text.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
         if (head.startsWith("{") || head.startsWith("[")) {
             val v = try { JSONTokener(head).nextValue() } catch (e: JSONException) { null }
             if (v != null && (v is JSONObject || v is JSONArray)) return readJson(v, now)
         }
-        return readTable(text.trimStart('﻿'), now)
+        return readTable(text.trimStart('\uFEFF'), now)
     }
 
     /** Which of tab, comma or semicolon separates the header row's cells (quoted ones not counted). */
@@ -151,7 +156,9 @@ object LibraryImport {
 
     /** The kind of table whose header row has these [names] (see [norm]). */
     internal fun tableFormat(names: Set<String>): LibraryFormat = when {
-        "position" in names && "dewey" in names -> LibraryFormat.SHELF_CSV
+        // This app's columns, or a spreadsheet keeping some of them: what they say is kept as written.
+        "dewey" in names && ("position" in names || "fiction" in names || "source" in names || "status" in names) ->
+            LibraryFormat.SHELF_CSV
         "exclusiveshelf" in names || "additionalauthors" in names || ("isbn13" in names && "myrating" in names) -> LibraryFormat.GOODREADS
         "primaryauthor" in names ||
             ("bookid" in names && ("collections" in names || "deweydecimal" in names || "lcclassification" in names)) -> LibraryFormat.LIBRARYTHING_TABLE
@@ -161,7 +168,15 @@ object LibraryImport {
     }
 
     private fun readTable(text: String, now: Long): ReadFile {
-        val rows = Csv.parse(text, delimiterOf(text))
+        val delimiter = delimiterOf(text)
+        var (rows, open) = Csv.parseChecked(text, delimiter)
+        // A tab-delimited file may be written with no quoting, and then a cell that starts with a
+        // quote would take the rows after it, up to the next quote, into itself. A cell left
+        // open at the end, or one holding both a line break and a tab, is that: read every quote as text.
+        if (delimiter == '\t' && (open || rows.any { r -> r.any { '\n' in it && '\t' in it } })) {
+            rows = Csv.parse(text, delimiter, quotes = false)
+            open = false
+        }
         val start = rows.indexOfFirst { r -> r.any { it.isNotBlank() } }
         if (start < 0) return ReadFile(LibraryFormat.GENERIC_TABLE, emptyList(), emptyList())
         val header = rows[start].map { norm(it) }
@@ -174,10 +189,15 @@ object LibraryImport {
         for (i in start + 1 until rows.size) {
             val r = rows[i]
             if (r.all { it.isBlank() }) continue
-            val cell = { name: String -> column[name]?.let { r.getOrNull(it) }.orEmpty() }
+            val cell = { name: String ->
+                val v = column[name]?.let { r.getOrNull(it) }.orEmpty()
+                // StoryGraph lists every author as "First Last, First Last": the first is the one shelved by.
+                if (format == LibraryFormat.STORYGRAPH && name == "authors") v.substringBefore(',') else v
+            }
             val b = fromCells(cell, own = format == LibraryFormat.SHELF_CSV, unquote = true, now = now)
             if (b == null) skipped.add(Skipped(i + 1, SkipReason.NO_TITLE)) else books.add(b)
         }
+        if (open) skipped.add(Skipped(rows.size, SkipReason.CUT_SHORT))
         return ReadFile(format, books, skipped)
     }
 
@@ -206,7 +226,8 @@ object LibraryImport {
             if (b == null) { skipped.add(Skipped(i + 1, SkipReason.NOT_A_BOOK)); continue }
             val isbn = Isbn.normalize(b.isbn) ?: ""
             if (b.title.isEmpty() && isbn.isEmpty() && b.lccn.isEmpty()) { skipped.add(Skipped(i + 1, SkipReason.NO_TITLE)); continue }
-            books.add(b.copy(id = 0, isbn = isbn, copies = maxOf(1, b.copies), deleted = false))
+            val genre = if (b.genre in Shelf.genres || b.genre == Shelf.FICTION) b.genre else ""
+            books.add(b.copy(id = 0, isbn = isbn, copies = maxOf(1, b.copies), deleted = false, genre = genre))
         }
         return ReadFile(LibraryFormat.SHELF_JSON, books, skipped)
     }
@@ -287,9 +308,10 @@ object LibraryImport {
         if (title.isEmpty() && isbn.isEmpty() && lccn.isEmpty()) return null
 
         val year = if (own) text("year") else YEAR.asSequence().mapNotNull { yearOf(cell(it)) }.firstOrNull() ?: ""
-        val ddc = DDC.asSequence().flatMap { cell(it).split(ddcSplit).asSequence() }
+        // This app's own cells are whole call numbers ("813.54 W58"); another site's may list several.
+        val ddc = if (own) CallNumber.cleanDdc(text("dewey")) else DDC.asSequence().flatMap { cell(it).split(ddcSplit).asSequence() }
             .map { CallNumber.cleanDdc(it) }.firstOrNull { it.isNotEmpty() } ?: ""
-        val lc = LCC.asSequence().flatMap { cell(it).split(lcSplit).asSequence() }
+        val lc = if (own) CallNumber.cleanLc(text("lc")) else LCC.asSequence().flatMap { cell(it).split(lcSplit).asSequence() }
             .map { CallNumber.cleanLc(it) }.firstOrNull { it.isNotEmpty() } ?: ""
         val copies = first(COPIES).toIntOrNull()?.coerceAtLeast(1) ?: 1
         val added = addedOf(first(ADDED)) ?: now
@@ -342,7 +364,8 @@ object LibraryImport {
 
     /** A title and author as a person would call them the same: no case, marks or "Last, First" order. */
     internal fun keyOf(b: Book): String {
-        val title = words(b.title)
+        // A title of marks alone ("!!!") is still a title.
+        val title = words(b.title).ifEmpty { b.title.trim().lowercase() }
         if (title.isEmpty()) return ""
         val a = b.author.trim()
         val comma = a.indexOf(',')

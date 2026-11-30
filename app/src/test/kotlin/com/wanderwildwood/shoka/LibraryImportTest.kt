@@ -45,6 +45,7 @@ class LibraryImportTest {
         "Title,Authors,ISBN/UID,Format,Read Status,Date Added,Last Date Read,Star Rating,Review,Tags",
         "The Quiet Orchard,Ada Whitlock,9780140449136,paperback,read,2021/04/12,2021/05/01,4.5,,garden",
         "Notes on Rivers,Tomas Reyes,B00ABCDEFG,digital,to-read,2021/04/13,,,,",
+        "Field Lanterns,\"Ada Whitlock, Tomas Reyes\",,paperback,read,2021/04/14,,,,",
     ).joinToString("\n")
 
     // ---- text ----
@@ -63,9 +64,9 @@ class LibraryImportTest {
 
     @Test fun `stray marks in front of the header do not hide it`() {
         val csv = "Title,Author\nThe Odyssey,Homer\n"
-        assertEquals("The Odyssey", read("﻿﻿$csv").books.single().title)
-        assertEquals(LibraryFormat.GENERIC_TABLE, read("﻿" + csv).format)
-        assertEquals("The Odyssey", LibraryImport.read(LibraryImport.decode(("﻿" + csv).toByteArray(Charsets.UTF_8))).books.single().title)
+        assertEquals("The Odyssey", read("\uFEFF\uFEFF$csv").books.single().title)
+        assertEquals(LibraryFormat.GENERIC_TABLE, read("\uFEFF" + csv).format)
+        assertEquals("The Odyssey", LibraryImport.read(LibraryImport.decode(("\uFEFF" + csv).toByteArray(Charsets.UTF_8))).books.single().title)
     }
 
     // ---- the cell reader ----
@@ -74,8 +75,31 @@ class LibraryImportTest {
         val rows = Csv.parse("a,\"b \"\"q\"\"\nline\",c\r\nx,5\" tall,y\n")
         assertEquals(listOf(listOf("a", "b \"q\"\nline", "c"), listOf("x", "5\" tall", "y")), rows)
         assertEquals(listOf(listOf("a", "x\ty"), listOf("1", "2")), Csv.parse("a\t\"x\ty\"\n1\t2\n", '\t'))
-        // A quote that never closes is not fatal.
+        // A quote that never closes is not fatal, and is said so.
         assertEquals(1, Csv.parse("a,\"b\nc").size)
+        assertTrue(Csv.parseChecked("a,\"b\nc").second)
+        assertFalse(Csv.parseChecked("a,\"b\"\nc").second)
+        assertEquals(listOf(listOf("a", "\"b"), listOf("c")), Csv.parse("a,\"b\nc", quotes = false))
+    }
+
+    @Test fun `a tab-delimited file written with no quoting loses no rows to a cell that starts with a quote`() {
+        val head = "Title\tPrimary Author\tReview\n"
+        // The quote is closed by one further down: the rows between would be taken into the review.
+        val closed = head + "Field Lanterns\tWhitlock, Ada\t\"Slow start, but worth it\n" +
+            "Notes on Rivers\tReyes, Tomas\t\n" +
+            "The Quiet Orchard\tWhitlock, Ada\tsaid \"fine\"\n"
+        assertEquals(listOf("Field Lanterns", "Notes on Rivers", "The Quiet Orchard"), read(closed).books.map { it.title })
+        // Never closed at all.
+        val open = head + "\"Hello\tReyes, Tomas\t\nNotes on Rivers\tReyes, Tomas\t\n"
+        val f = read(open)
+        assertEquals(listOf("\"Hello", "Notes on Rivers"), f.books.map { it.title })
+        assertTrue(f.skipped.isEmpty())
+    }
+
+    @Test fun `a comma file that stops inside a quoted cell says the rows after it were not read`() {
+        val f = read("Title,Author,Review\nField Lanterns,Ada Whitlock,\"Slow start\nNotes on Rivers,Tomas Reyes,\n")
+        assertEquals(listOf("Field Lanterns"), f.books.map { it.title })
+        assertEquals(listOf(Skipped(2, SkipReason.CUT_SHORT)), f.skipped)
     }
 
     @Test fun `the delimiter comes from the header row, not the file's name`() {
@@ -193,8 +217,11 @@ class LibraryImportTest {
     @Test fun `StoryGraph csv, where a number that is not an isbn is not taken for one`() {
         val f = read(storyGraph)
         assertEquals(LibraryFormat.STORYGRAPH, f.format)
-        assertEquals(listOf("9780140449136", ""), f.books.map { it.isbn })
-        assertEquals(listOf("Ada Whitlock", "Tomas Reyes"), f.books.map { it.author })
+        assertEquals(listOf("9780140449136", "", ""), f.books.map { it.isbn })
+        // Two authors in the cell: the first one, so the book is not shelved as "Last, First".
+        assertEquals(listOf("Ada Whitlock", "Tomas Reyes", "Ada Whitlock"), f.books.map { it.author })
+        val mine = Book(id = 1, title = "Field Lanterns", author = "Ada Whitlock")
+        assertEquals(2, LibraryImport.plan(listOf(mine), f.books).adding.size)
         assertEquals(utc(2021, 4, 12), f.books[0].added)
     }
 
@@ -296,12 +323,13 @@ class LibraryImportTest {
             ddc = "823.914", source = "Library of Congress", status = Status.FOUND, copies = 2, added = day, modified = day,
             fiction = true, genre = "crime"),
         Book(id = 2, isbn = "9780553210101", title = "Notes on Rivers", author = "Reyes, Tomas", ddc = "551.48", status = Status.FOUND, added = day + 1000),
-        Book(id = 3, title = "Field Lanterns", author = "Ada Whitlock", source = "by hand", status = Status.FOUND, added = day),
+        Book(id = 3, title = "Field Lanterns", author = "Ada Whitlock", ddc = "813.54 W58", source = "by hand", status = Status.FOUND, added = day),
         Book(id = 4, lccn = "2019012345", status = Status.LOOKING, added = day),
         Book(id = 5, isbn = "9780486273457", status = Status.LOOKING, added = day),
         Book(id = 6, isbn = "9780192833938", title = "=SUM(A1)", author = "+Tomas \"T\" Reyes", added = day, status = Status.FOUND),
         Book(id = 7, title = "Line one\nline two, with comma", author = "Ada Whitlock", added = day, status = Status.FOUND),
         Book(id = 8, title = "Gone", author = "Nobody", deleted = true),
+        Book(id = 9, title = "!!!", author = "Tomas Reyes", added = day, status = Status.FOUND),
     )
 
     private fun placed() = Shelf.order(shelf, CallNumber.System.DEWEY)
@@ -319,7 +347,7 @@ class LibraryImportTest {
             assertEquals("$f", file.books.size, p.already)
             // Goodreads has no column for an LCCN: a book known by that alone cannot be written there.
             val lost = if (f == ExportFormat.GOODREADS) 1 else 0
-            assertEquals("$f", 7 - lost, file.books.size)
+            assertEquals("$f", 8 - lost, file.books.size)
             assertEquals("$f", lost, file.skipped.size)
         }
         assertEquals(before, shelf)
@@ -350,6 +378,23 @@ class LibraryImportTest {
         assertEquals(day, a.added)
         assertEquals(Status.LOOKING, got.first { it.lccn == "2019012345" }.status)
         assertEquals("=SUM(A1)", got.first { it.isbn == "9780192833938" }.title)
+        // A call number typed by hand comes back whole, work mark and all.
+        assertEquals("813.54 W58", got.first { it.title == "Field Lanterns" }.ddc)
+    }
+
+    @Test fun `a spreadsheet keeping only some of this app's columns still has its fiction and genre read`() {
+        val f = read("title,author,dewey,fiction,genre\nField Lanterns,Ada Whitlock,,yes,crime\n")
+        assertEquals(LibraryFormat.SHELF_CSV, f.format)
+        assertEquals(true, f.books.single().fiction)
+        assertEquals("crime", f.books.single().genre)
+    }
+
+    @Test fun `a backup with a genre this app does not have loses it, and no genre is written as a formula`() {
+        val backup = "{\"books\":[{\"title\":\"Field Lanterns\",\"author\":\"Ada Whitlock\",\"fiction\":true,\"genre\":\"=HYPERLINK(1)\"}]}"
+        assertEquals("", read(backup).books.single().genre)
+        val odd = Book(id = 1, title = "Field Lanterns", author = "Ada Whitlock", fiction = true, genre = "=HYPERLINK(1)")
+        val text = LibraryExport.write(ExportFormat.GOODREADS, Shelf.order(listOf(odd), CallNumber.System.DEWEY), CallNumber.System.DEWEY, now = now)
+        assertTrue(Csv.parse(text).flatten().contains("'=HYPERLINK(1)"))
     }
 
     @Test fun `a title that would run as a formula is written as text in every table, and comes back as it was`() {
@@ -370,7 +415,7 @@ class LibraryImportTest {
         for (f in listOf(ExportFormat.SPREADSHEET, ExportFormat.GOODREADS, ExportFormat.LIBRARYTHING)) {
             val text = exported(f)
             val rows = Csv.parse(text, LibraryImport.delimiterOf(text))
-            assertEquals("$f", 8, rows.size)
+            assertEquals("$f", 9, rows.size)
             assertTrue("$f", rows.all { it.size == rows[0].size })
         }
     }
@@ -396,7 +441,7 @@ class LibraryImportTest {
     @Test fun `the backup is plain json with the books under one key`() {
         val o = org.json.JSONObject(exported(ExportFormat.JSON))
         assertEquals("shelf", o.getString("app"))
-        assertEquals(7, o.getJSONArray("books").length())
+        assertEquals(8, o.getJSONArray("books").length())
         assertFalse(exported(ExportFormat.JSON).contains("Gone"))
     }
 

@@ -116,12 +116,13 @@
     <string name="import_already">%1$d already here</string>
     <string name="import_skipped">%1$d skipped</string>
     <string name="import_none">That file has no books in it.</string>
-    <string name="import_unknown">That isn\'t a library file I know.</string>
+    <string name="import_unknown">That file isn\'t a library list.</string>
     <string name="import_failed">Couldn\'t read that file.</string>
     <string name="skipped_title">Skipped rows</string>
     <string name="skipped_row">Row %1$d</string>
     <string name="skipped_no_title">No title, ISBN or LCCN.</string>
     <string name="skipped_not_book">Not a book record.</string>
+    <string name="skipped_cut_short">A quote here never closes. Rows after it were not read.</string>
 
     <string name="manual_title">Type a number</string>
     <string name="manual_label">ISBN, or LCCN from the copyright page</string>

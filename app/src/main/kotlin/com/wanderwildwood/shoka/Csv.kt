@@ -76,9 +76,14 @@ object Csv {
     /**
      * Rows of cells. A quote opens a quoted cell only at the start of a cell (a quote in the middle of
      * an unquoted cell is text, as in `5" tall`); inside one, a doubled quote is a quote and a
-     * line break stays in the cell. [delimiter] is a comma, a tab or a semicolon.
+     * line break stays in the cell. [delimiter] is a comma, a tab or a semicolon. With [quotes] off
+     * a quote is always text, for a tab-delimited file written with no quoting at all.
      */
-    fun parse(text: String, delimiter: Char = ','): List<List<String>> {
+    fun parse(text: String, delimiter: Char = ',', quotes: Boolean = true): List<List<String>> =
+        parseChecked(text, delimiter, quotes).first
+
+    /** [parse], and whether the text ran out inside a quoted cell: a quote that never closed. */
+    internal fun parseChecked(text: String, delimiter: Char = ',', quotes: Boolean = true): Pair<List<List<String>>, Boolean> {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val cell = StringBuilder()
@@ -92,7 +97,7 @@ object Csv {
                 else if (c == '"') quoted = false
                 else cell.append(c)
             } else when {
-                c == '"' && fieldStart -> { quoted = true; fieldStart = false }
+                c == '"' && fieldStart && quotes -> { quoted = true; fieldStart = false }
                 c == delimiter -> { row.add(cell.toString()); cell.clear(); fieldStart = true }
                 c == '\r' -> {}
                 c == '\n' -> { row.add(cell.toString()); cell.clear(); rows.add(row); row = mutableListOf(); fieldStart = true }
@@ -101,7 +106,7 @@ object Csv {
             i++
         }
         if (cell.isNotEmpty() || row.isNotEmpty()) { row.add(cell.toString()); rows.add(row) }
-        return rows
+        return rows to quoted
     }
 
     /** Books from a file this app (or a spreadsheet keeping its columns) wrote. */
