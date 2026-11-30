@@ -87,9 +87,15 @@ stories", "Science fiction" and the like), and its audience code for children's 
 
 ## Keeping the list
 
-The catalog lives on the phone. **Settings (the cog) → Save as a spreadsheet** writes it out in
-shelf order as a CSV (with each book's section, in the Sections order), and **Add from a
-spreadsheet** reads one back in.
+The catalog lives on the phone. **Settings (the cog) → Export** writes it out as a spreadsheet
+(a CSV in shelf order, with each book's section, in the Sections order), as a Goodreads-style
+CSV (LibraryThing and StoryGraph read that one too), as a LibraryThing tab-delimited file, or
+as a JSON backup of every record.
+
+**Import a library file** reads a list back in: an export from LibraryThing (JSON,
+tab-delimited or CSV), Goodreads or StoryGraph, Shelf's own files, or any CSV with a header
+row. Books already on the shelf are left as they are and counted, and rows that could not be
+read are listed with the reason.
 
 With a [Nextcloud](https://nextcloud.com/) account (the server's address has to be https://),
 **Settings → Nextcloud** keeps the catalog in a folder there (`Books` unless you choose
