@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
@@ -222,7 +223,7 @@ fun SearchDialog(lib: Library, dismiss: () -> Unit, added: (Long, Boolean) -> Un
                         Modifier.fillMaxWidth().clickable { added(lib.addFound(f).id, false); dismiss() }
                             .padding(vertical = 6.dp)
                     ) {
-                        TextMMD(text = f.title, fontWeight = FontWeight.Medium, maxLines = 2)
+                        TextMMD(text = f.title, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Note(listOf(f.author, f.year, f.ddc).filter { it.isNotEmpty() }.joinToString("  ·  "))
                     }
                     DottedRule(start = 0.dp)
