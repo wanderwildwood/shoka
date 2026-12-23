@@ -1,5 +1,6 @@
 package com.wanderwildwood.shoka.ui
 
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.activity.compose.BackHandler
 import android.Manifest
 import android.content.pm.PackageManager
@@ -196,13 +197,7 @@ fun Choice(label: String, selected: Boolean, modifier: Modifier, onClick: () -> 
 /** A press that takes no more room than its words: bordered, 48dp tall, as every button here. */
 @Composable
 fun SmallButton(label: String, modifier: Modifier = Modifier, filled: Boolean = false, side: androidx.compose.ui.unit.Dp = 14.dp, onClick: () -> Unit) {
-    val m = modifier.heightIn(min = 48.dp).widthIn(min = 48.dp)
-    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = side)
-    if (filled) {
-        ButtonMMD(onClick = onClick, modifier = m, contentPadding = pad) { TextMMD(text = label, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
-    } else {
-        OutlinedButtonMMD(onClick = onClick, modifier = m, contentPadding = pad) { TextMMD(text = label, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
-    }
+    HouseButton(label, onClick, modifier, on = filled, compact = side < 10.dp)
 }
 
 @Composable
@@ -344,13 +339,13 @@ private fun ScanScreen(
     // filled.
     val ways: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (camera && granted) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton(stringResource(R.string.read_number), Modifier.weight(1f), filled = readText, side = 6.dp) { readText = !readText }
-                SmallButton(stringResource(R.string.light), Modifier.weight(1f), filled = torch, side = 6.dp) { torch = !torch }
+            if (camera && granted) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(stringResource(R.string.read_number), Modifier.weight(1f).fillMaxHeight(), filled = readText, side = 6.dp) { readText = !readText }
+                SmallButton(stringResource(R.string.light), Modifier.weight(1f).fillMaxHeight(), filled = torch, side = 6.dp) { torch = !torch }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton(stringResource(R.string.type_number), Modifier.weight(1f)) { manual = true }
-                SmallButton(stringResource(R.string.search_title), Modifier.weight(1f)) { search = true }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(stringResource(R.string.type_number), Modifier.weight(1f).fillMaxHeight()) { manual = true }
+                SmallButton(stringResource(R.string.search_title), Modifier.weight(1f).fillMaxHeight()) { search = true }
             }
         }
     }
