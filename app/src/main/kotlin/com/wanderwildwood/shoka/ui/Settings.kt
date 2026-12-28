@@ -141,7 +141,7 @@ fun SettingsScreen(lib: Library, onBack: () -> Unit, onAbout: () -> Unit) {
                     SwitchMMD(checked = turn, onCheckedChange = null)
                 }
             }
-            item(key = "dark") {
+            if (DarkMode.ownSwitch(context)) item(key = "dark") {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Switch; toggleableState = ToggleableState(DarkMode.on) }.clickable { DarkMode.set(context, !DarkMode.on) }
                         .padding(vertical = 14.dp),
