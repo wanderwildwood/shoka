@@ -146,7 +146,7 @@ fun ShelfApp(lib: Library) {
             if (!sideways) Spacer(Modifier.weight(1f)) else Spacer(Modifier.width(8.dp))
             buttons()
         }
-        HorizontalDividerMMD(thickness = 1.dp)
+        HorizontalDividerMMD()
         when (tab) {
             0 -> ScanScreen(lib, books, event, { event = it }, { editing = it })
             else -> ShelfScreen(lib) { editing = it }
