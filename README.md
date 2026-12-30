@@ -18,8 +18,9 @@ or by hand.
   catalog the moment it is read and is looked up in the background, so you can keep
   scanning without waiting. A book already cataloged is taken to be going back on the
   shelf, and Shelf shows where: its number in shelf order and the books either side
-  (with **Add another copy** for when it really is a second one). One beep for a new
-  book, two for one already here. A new book shows its place too, once it is looked up.
+  (with **Add another copy** for when it really is a second one). One soft note for a
+  new book, two for one already here, at the media volume, so they are heard with the ringer
+  off. A new book shows its place too, once it is looked up.
 - **Read the number**, over the camera, for a book with no barcode or a worn one: hold the
   printed ISBN line (on the copyright page, or "ISBN 978-…" on the back) in the box. It is
   read on the phone, and taken only when its check digit is right.

@@ -1,5 +1,6 @@
 package com.wanderwildwood.shoka
 
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The volume keys set the sounds of a scan, also while none is playing.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         turner.set(library.turnWithPhone.value)
         lifecycleScope.launch {
             // Read again whenever the setting changes, so the switch takes effect at once.
