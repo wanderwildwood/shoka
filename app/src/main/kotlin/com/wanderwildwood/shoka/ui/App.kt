@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,7 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mudita.mmd.components.buttons.ButtonMMD
@@ -90,7 +93,10 @@ sealed interface Event {
 fun ShelfApp(lib: Library) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
-    var event by remember { mutableStateOf<Event?>(null) }
+    var event by rememberSaveable(stateSaver = EventSaver) { mutableStateOf<Event?>(null) }
+    // The two pages a press away from Scan: one book's neighbors, and the books scanned lately.
+    var neighbors by rememberSaveable { mutableStateOf<Long?>(null) }
+    var recentOpen by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
     var byHand by rememberSaveable { mutableStateOf(false) }
@@ -114,41 +120,60 @@ fun ShelfApp(lib: Library) {
             BarButton(Icons.Add, stringResource(R.string.by_hand)) { byHand = true }
             BarButton(Icons.Settings, stringResource(R.string.settings)) { settings = true }
         }
-        // One line holds the tabs and the buttons, upright and sideways: two bars and a tab row
-        // took a fifth of the screen. It is the house top bar's height (64dp), as in the other apps.
         val sideways = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The name is the launcher's to show; sideways there is room for it as well.
-            if (sideways) {
-                TextMMD(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                Spacer(Modifier.weight(1f))
-            }
+        val tabRow: @Composable () -> Unit = {
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 tabs.forEachIndexed { i, label ->
                     val chosen = i == tab
+                    // The stone is 40dp; what a finger can hit is 48.
                     Box(
-                        Modifier.heightIn(min = 40.dp)
-                            .then(if (chosen) Modifier.background(Color.Black, RoundedCornerShape(4.dp)) else Modifier)
-                            .selectable(selected = chosen, role = Role.Tab, onClick = { tab = i })
-                            .padding(horizontal = 12.dp),
+                        Modifier.height(48.dp).selectable(selected = chosen, role = Role.Tab, onClick = { tab = i }),
                         contentAlignment = Alignment.Center,
                     ) {
-                        TextMMD(
-                            text = label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (chosen) Color.White else Color.Black, maxLines = 1,
-                        )
+                        Box(
+                            Modifier.heightIn(min = 40.dp)
+                                .then(if (chosen) Modifier.background(Color.Black, RoundedCornerShape(4.dp)) else Modifier)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            TextMMD(
+                                text = label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (chosen) Color.White else Color.Black, maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
-            if (!sideways) Spacer(Modifier.weight(1f)) else Spacer(Modifier.width(8.dp))
-            buttons()
         }
-        HorizontalDividerMMD()
+        // A page opened from Scan has a bar of its own, with the way back.
+        val onPage = tab == 0 && (neighbors != null || recentOpen)
+        if (onPage) {
+            // Nothing: the page draws it.
+        } else if (sideways) {
+            // One line holds the name, the tabs and the buttons: the height is scarce.
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextMMD(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                tabRow()
+                Spacer(Modifier.width(8.dp))
+                buttons()
+            }
+            HorizontalDividerMMD()
+        } else {
+            TopAppBarMMD(
+                title = { TextMMD(text = stringResource(R.string.app_name)) },
+                actions = { buttons() },
+            )
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { tabRow() }
+        }
         when (tab) {
-            0 -> ScanScreen(lib, books, event, { event = it }, { editing = it })
+            0 -> ScanScreen(
+                lib, books, event, { event = it }, { editing = it },
+                neighbors, { neighbors = it }, recentOpen, { recentOpen = it },
+            )
             else -> ShelfScreen(lib) { editing = it }
         }
     }
@@ -201,7 +226,7 @@ fun SmallButton(label: String, modifier: Modifier = Modifier, filled: Boolean = 
 }
 
 @Composable
-private fun Small(text: String, modifier: Modifier = Modifier, mono: Boolean = false, maxLines: Int = 1) {
+internal fun Small(text: String, modifier: Modifier = Modifier, mono: Boolean = false, maxLines: Int = 1) {
     TextMMD(
         text = text,
         style = MaterialTheme.typography.labelSmall,
@@ -221,6 +246,10 @@ private fun ScanScreen(
     event: Event?,
     setEvent: (Event?) -> Unit,
     open: (Long) -> Unit,
+    neighbors: Long?,
+    setNeighbors: (Long?) -> Unit,
+    recentOpen: Boolean,
+    setRecentOpen: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     var granted by remember {
@@ -254,7 +283,7 @@ private fun ScanScreen(
     var readText by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf(false) }
-    val system by lib.system.collectAsStateWithLifecycle()
+    var otherWays by rememberSaveable { mutableStateOf(false) }
 
     val feedback = remember { Feedback(context) }
     DisposableEffect(Unit) { onDispose { feedback.release() } }
@@ -266,7 +295,6 @@ private fun ScanScreen(
         else { feedback.good(); setEvent(Event.Added(lib.addIsbn(isbn).id)) }
     }
 
-    // The Kompakt's screen is 610dp tall, the Pixel's 850: the camera takes what is spare.
     val configuration = LocalConfiguration.current
     val cameraHeight = ScanLayout.cameraHeightDp(configuration.screenHeightDp).dp
     // Turned sideways, the camera has the left half and what was scanned the right.
@@ -275,7 +303,7 @@ private fun ScanScreen(
     val camera = remember { hasCamera(context) }
 
     val cameraView: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.clipToBounds().background(Color.Black)) {
+        Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
             if (granted) {
                 val boxHeightPx = with(LocalDensity.current) { TextBox.HEIGHT.roundToPx() }
                 Scanner(
@@ -288,12 +316,7 @@ private fun ScanScreen(
                     if (isbn == null) { feedback.bad(); setEvent(Event.NotIsbn) } else take(isbn)
                 }
                 if (readText) {
-                    // A box for one line of print, and what goes in it.
-                    TextMMD(
-                        text = stringResource(R.string.read_number_hint), color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
-                    )
+                    // A box for one line of print; the words under the picture say what goes in it.
                     Box(
                         Modifier.align(Alignment.Center).fillMaxWidth(TextBox.WIDTH).height(TextBox.HEIGHT)
                             .border(1.dp, Color.White)
@@ -302,10 +325,12 @@ private fun ScanScreen(
                     // A guide line, so the barcode goes where the reader looks hardest.
                     Box(Modifier.align(Alignment.Center).fillMaxWidth(0.7f).height(1.dp).background(Color.White))
                 }
-            } else if (!granted) {
+                // The light, on the picture it is for; filled while it is on.
+                CameraLight(torch, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { torch = !torch }
+            } else {
                 Column(
-                    // The camera box is only 104 dp tall on the Kompakt: small words, no vertical
-                    // padding, so the 48 dp button under them is not cut off.
+                    // The camera box is short once a book is in: small words, no vertical padding,
+                    // so the 48 dp button under them is not cut off.
                     Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -326,70 +351,74 @@ private fun ScanScreen(
         }
     }
 
-    val eventCard: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)) {
-            EventCard(lib, books, event, setEvent, open)
-        }
-    }
-
-    // Two ways in when the barcode won't do: its number typed, or a title searched for. The
-    // third, the book written in by hand, is the + in the bar.
-    // The camera's own two, reading the printed number and the light, stand with them under the
-    // picture, which keeps nothing on it but the guide line. The two that are switched on are
-    // filled.
+    // One way in when the barcode won't do; what there is instead stands behind it. While the
+    // printed number is being read, the same button goes back to barcodes. With no camera there
+    // is nothing to do without, so the two that need none stand here themselves.
     val ways: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (camera && granted) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton(stringResource(R.string.read_number), Modifier.weight(1f).fillMaxHeight(), filled = readText, side = 6.dp) { readText = !readText }
-                SmallButton(stringResource(R.string.light), Modifier.weight(1f).fillMaxHeight(), filled = torch, side = 6.dp) { torch = !torch }
-            }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton(stringResource(R.string.type_number), Modifier.weight(1f).fillMaxHeight()) { manual = true }
-                SmallButton(stringResource(R.string.search_title), Modifier.weight(1f).fillMaxHeight()) { search = true }
-            }
-        }
-    }
-
-    val pull = rememberPull(lib)
-    val recent = remember(books) { books.sortedByDescending { it.added }.take(60) }
-    // The newest scan goes on top; without this the list keeps hold of the old top book.
-    val recentList = rememberLazyListState()
-    LaunchedEffect(recent.firstOrNull()?.id) { recentList.scrollToItem(0) }
-    val recentBooks: @Composable ColumnScope.() -> Unit = {
-        pulledWords(pull.pulled)?.let { line ->
-            Small(line, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
-            DottedRule()
-        }
-        if (recent.isEmpty()) Small(stringResource(R.string.recent_empty), Modifier.padding(16.dp), maxLines = 3)
-        PagedColumn(Modifier.weight(1f).fillMaxWidth(), state = recentList, onPullAtTop = if (pull.available) pull::pull else null, showCutRow = true) {
-            items(recent.size, key = { recent[it].id }) { i ->
-                val b = recent[i]
-                Column(Modifier.fillMaxWidth().clickable { open(b.id) }.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    TextMMD(text = b.title.ifEmpty { b.isbn.ifEmpty { b.lccn } }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Small(statusLine(b, system), mono = hasCall(b, system))
-                }
-                DottedRule()
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // A book already here that really is a second one.
+            val again = (event as? Event.Place)?.takeIf { !it.copyAdded }
+            if (again != null) HouseButton(
+                stringResource(R.string.add_copy),
+                { lib.addCopy(again.id); setEvent(Event.Place(again.id, copyAdded = true)) },
+                Modifier.weight(1f).fillMaxHeight(),
+            )
+            if (!camera) {
+                HouseButton(stringResource(R.string.type_number), { manual = true }, Modifier.weight(1f).fillMaxHeight())
+                HouseButton(stringResource(R.string.search_title), { search = true }, Modifier.weight(1f).fillMaxHeight())
+            } else if (readText) {
+                HouseButton(stringResource(R.string.back_to_barcodes), { readText = false }, Modifier.weight(1f).fillMaxHeight())
+            } else {
+                HouseButton(stringResource(R.string.no_barcode), { otherWays = true }, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
 
-    if (sideways && camera) Row(Modifier.fillMaxSize()) {
+    val card: @Composable () -> Unit = {
+        EventCard(lib, books, event, open, setNeighbors, readText && granted)
+    }
+    // The way to the books scanned lately; with none yet, what will be there.
+    val today: @Composable () -> Unit = {
+        if (books.isEmpty()) Small(stringResource(R.string.recent_empty), Modifier.padding(16.dp), maxLines = 3)
+        else TodayLink(books) { setRecentOpen(true) }
+    }
+    val scroll = rememberScrollState()
+    // A new scan is shown from its top.
+    LaunchedEffect(event) { scroll.scrollTo(0) }
+
+    // A page opened from here takes the camera's place, so nothing is scanned unseen behind it.
+    if (recentOpen) RecentPage(lib, books, { setRecentOpen(false) }, open)
+    else if (neighbors != null) NeighborsPage(lib, neighbors, { setNeighbors(null) }, open)
+    else if (sideways && camera) Row(Modifier.fillMaxSize()) {
+        cameraView(Modifier.weight(1f).fillMaxHeight())
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            cameraView(Modifier.fillMaxWidth().weight(1f))
-            // Where the book goes stays with the camera, so the whole right side is the list.
-            eventCard(Modifier.fillMaxWidth())
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+                card()
+            }
             ways()
-        }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            recentBooks()
+            today()
         }
     } else Column(Modifier.fillMaxSize()) {
-        if (camera) cameraView(Modifier.fillMaxWidth().height(cameraHeight))
-        eventCard(Modifier.fillMaxWidth())
+        // Waiting, the camera has the page; with a book to show, the book has it.
+        val waiting = camera && !ScanLayout.showsBook(event) && books.isNotEmpty()
+        if (camera) cameraView(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                .then(if (waiting) Modifier.weight(1f) else Modifier.height(cameraHeight))
+        )
+        Column((if (waiting) Modifier else Modifier.weight(1f)).fillMaxWidth().verticalScroll(scroll)) { card() }
         ways()
-        HorizontalDividerMMD(thickness = 1.dp)
-        recentBooks()
+        today()
     }
+
+    if (otherWays) OtherWaysDialog(
+        readNumber = if (granted) ({ otherWays = false; readText = true }) else null,
+        typeNumber = { otherWays = false; manual = true },
+        searchTitle = { otherWays = false; search = true },
+        dismiss = { otherWays = false },
+    )
 
     if (manual) ManualDialog(lib, { manual = false }) { isbn, id ->
         if (isbn != null) take(isbn) else if (id != null) setEvent(Event.Added(id))
@@ -401,7 +430,7 @@ private fun ScanScreen(
 }
 
 @Composable
-private fun statusLine(b: Book, system: CallNumber.System): String = when (b.status) {
+internal fun statusLine(b: Book, system: CallNumber.System): String = when (b.status) {
     Status.LOOKING -> stringResource(R.string.looking_up)
     Status.OFFLINE -> stringResource(R.string.offline)
     Status.NOT_FOUND -> b.ddc.ifEmpty { stringResource(R.string.not_found) }
@@ -412,12 +441,12 @@ private fun statusLine(b: Book, system: CallNumber.System): String = when (b.sta
     ).filter { it.isNotEmpty() }.joinToString("  ·  ")
 }
 
-private fun hasCall(b: Book, system: CallNumber.System) =
+internal fun hasCall(b: Book, system: CallNumber.System) =
     b.status == Status.FOUND && system != CallNumber.System.SECTIONS && b.ddc.isNotEmpty()
 
 /** The heading for a [Placed.section]; [Library.sectionName] is the same outside Compose. */
 @Composable
-private fun sectionName(code: String): String = when (code) {
+internal fun sectionName(code: String): String = when (code) {
     Shelf.FICTION -> stringResource(R.string.section_fiction)
     in Shelf.genres -> stringArrayResource(R.array.genres)[Shelf.genres.indexOf(code)]
     "" -> stringResource(R.string.section_none)
@@ -429,31 +458,33 @@ private fun EventCard(
     lib: Library,
     books: List<Book>,
     event: Event?,
-    setEvent: (Event?) -> Unit,
     open: (Long) -> Unit,
+    showNeighbors: (Long) -> Unit,
+    readingText: Boolean,
 ) {
     val system by lib.system.collectAsStateWithLifecycle()
-    val title = MaterialTheme.typography.titleMedium
+    val pad = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
 
     when (event) {
         // The whole explanation until a first book is in; after that a line is enough.
-        null -> if (ScanLayout.fullHint(books.size)) Small(stringResource(R.string.hint_scan), maxLines = 6)
-        else Small(stringResource(R.string.hint_scan_short))
+        null -> if (readingText) TextMMD(text = stringResource(R.string.read_number_hint), textAlign = TextAlign.Center, modifier = pad)
+        else if (ScanLayout.fullHint(books.size)) Small(stringResource(R.string.hint_scan), pad, maxLines = 8)
+        else TextMMD(text = stringResource(R.string.hint_scan_short), textAlign = TextAlign.Center, modifier = pad)
 
-        Event.NotIsbn -> TextMMD(text = stringResource(R.string.not_isbn), style = MaterialTheme.typography.bodySmall)
+        Event.NotIsbn -> TextMMD(text = stringResource(R.string.not_isbn), textAlign = TextAlign.Center, modifier = pad)
 
         is Event.Added -> {
             val b = books.firstOrNull { it.id == event.id } ?: return
             // Once its number is known a new book has a place too, so it can go straight up.
             if (b.status == Status.FOUND) {
-                PlaceCard(lib, b.id, open) { Small(stringResource(R.string.just_added)) }
+                PlaceCard(lib, b.id, open, showNeighbors, stringResource(R.string.just_added))
                 return
             }
-            Column(Modifier.fillMaxWidth().clickable { open(b.id) }) {
-                TextMMD(
-                    text = b.title.ifEmpty { b.isbn.ifEmpty { b.lccn } }, style = title,
-                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+            Column(
+                Modifier.fillMaxWidth().clickable { open(b.id) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BookName(b, TextAlign.Center)
                 if (b.author.isNotEmpty()) Small(b.author)
                 Spacer(Modifier.height(6.dp))
                 TextMMD(
@@ -464,54 +495,50 @@ private fun EventCard(
             }
         }
 
-        is Event.Place -> PlaceCard(lib, event.id, open) {
-            val b = books.firstOrNull { it.id == event.id } ?: return@PlaceCard
-            if (event.copyAdded) {
-                Small(stringResource(R.string.copy_added, b.copies))
-            } else {
-                SmallButton(stringResource(R.string.add_copy)) {
-                    lib.addCopy(b.id); setEvent(Event.Place(b.id, copyAdded = true))
-                }
-            }
+        is Event.Place -> {
+            val b = books.firstOrNull { it.id == event.id } ?: return
+            PlaceCard(
+                lib, b.id, open, showNeighbors,
+                note = if (event.copyAdded) stringResource(R.string.copy_added, b.copies) else null,
+            )
         }
     }
 }
 
-/** Where a book stands: its number in shelf order and the books either side, then [foot]. */
+/** A book and where it stands, large; its neighbors are one press away. */
 @Composable
-private fun PlaceCard(lib: Library, id: Long, open: (Long) -> Unit, foot: @Composable () -> Unit) {
-    val system by lib.system.collectAsStateWithLifecycle()
+private fun PlaceCard(
+    lib: Library,
+    id: Long,
+    open: (Long) -> Unit,
+    showNeighbors: (Long) -> Unit,
+    note: String?,
+) {
     val shelf by lib.shelf.collectAsStateWithLifecycle()
     val i = shelf.indexOfFirst { it.book.id == id }
     if (i < 0) return
     val p = shelf[i]
-    Column(Modifier.fillMaxWidth()) {
-        // The number, and on the same line what can be done about it, so the card is short.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).clickable { open(p.book.id) }, verticalAlignment = Alignment.Bottom) {
-                TextMMD(text = stringResource(R.string.position, p.position), fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                TextMMD(text = stringResource(R.string.of_total, shelf.size), modifier = Modifier.padding(bottom = 4.dp))
-            }
-            foot()
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clickable { open(p.book.id) }.padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BookName(p.book, TextAlign.Center)
+            if (p.book.author.isNotEmpty()) Small(p.book.author)
+            if (note != null) Small(note, maxLines = 2)
         }
-        Column(Modifier.fillMaxWidth().clickable { open(p.book.id) }) {
-            if (system == CallNumber.System.SECTIONS) {
-                // By author within a section, so the neighbours are named by author too.
-                val section = sectionName(p.section)
-                // The no-number heading reads badly inside a sentence, so it has its own lines.
-                val first = if (p.section.isEmpty()) stringResource(R.string.first_unnumbered) else stringResource(R.string.first_in_section, section)
-                val last = if (p.section.isEmpty()) stringResource(R.string.last_unnumbered) else stringResource(R.string.last_in_section, section)
-                fun named(b: Book) = listOf(b.author.substringBefore(','), b.title).filter { it.isNotEmpty() }.joinToString(", ")
-                fun near(j: Int) = shelf.getOrNull(j)?.takeIf { it.section == p.section }
-                Small(if (p.section.isEmpty()) p.book.title else section + "  ·  " + p.book.title)
-                Small(near(i - 1)?.let { stringResource(R.string.after, named(it.book)) } ?: first)
-                Small(near(i + 1)?.let { stringResource(R.string.before, named(it.book)) } ?: last)
-            } else {
-                Small(p.book.ddc.ifEmpty { stringResource(R.string.no_call_number) } + "  ·  " + p.book.title)
-                Small(shelf.getOrNull(i - 1)?.let { stringResource(R.string.after, it.book.title) } ?: stringResource(R.string.first_on_shelf))
-                Small(shelf.getOrNull(i + 1)?.let { stringResource(R.string.before, it.book.title) } ?: stringResource(R.string.last_on_shelf))
-            }
+        // Where it stands, and the way to the books either side of it. The mark is for the eye.
+        val place = stringResource(R.string.place_on_shelf, p.position, shelf.size)
+        Box(
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.show_neighbors)) { showNeighbors(p.book.id) }
+                .heightIn(min = 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            TextMMD(text = "$place\u00A0›", textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics { contentDescription = place })
         }
     }
 }
@@ -667,8 +694,11 @@ private fun ShelfRow(p: Placed, system: CallNumber.System, onClick: () -> Unit) 
 
 /** The Scan page's measures, apart from Compose so they can be tested. */
 object ScanLayout {
-    /** The Kompakt's screen is 610dp tall, the Pixel's 850: the camera takes what is spare. */
-    fun cameraHeightDp(screenHeightDp: Int): Int = if (screenHeightDp > 700) 180 else 104
+    /** The camera's height beside a scanned book; waiting for one, it takes all that is spare. */
+    fun cameraHeightDp(screenHeightDp: Int): Int = if (screenHeightDp > 700) 180 else 140
+
+    /** Whether the page has a book to show, or is waiting for one. */
+    internal fun showsBook(event: Event?): Boolean = event is Event.Added || event is Event.Place
 
     /** The long explanation is for a shelf with nothing on it; after that one line does. */
     fun fullHint(bookCount: Int): Boolean = bookCount == 0

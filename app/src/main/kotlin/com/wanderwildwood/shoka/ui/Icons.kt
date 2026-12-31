@@ -41,4 +41,6 @@ object Icons {
 
     val Back: ImageVector = symbol("Back", "m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z")
 
+    val Light: ImageVector = symbol("Light", "m422-232 207-248H469l29-227-185 267h139l-30 208ZM320-80l40-280H160l360-520h80l-40 320h240L400-80h-80Z")
+
 }

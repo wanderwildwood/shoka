@@ -9,7 +9,7 @@ or by hand.
 
 | | |
 |---|---|
-| ![Scanning: the camera, other ways to add a book, and the books so far](../screenshots/1-scan.png) | ![The collection in Dewey order](../screenshots/2-dewey.png) |
+| ![Scanning: the camera, the last book and its place, and other ways to add one](../screenshots/1-scan.png) | ![The collection in Dewey order](../screenshots/2-dewey.png) |
 | ![The collection in Sections, fiction shelved by genre](../screenshots/3-sections.png) | ![A book's details, to correct](../screenshots/4-edit.png) |
 
 ## Cataloging
@@ -17,13 +17,17 @@ or by hand.
 - **Scan** the barcode on the back cover. There are no modes: a new book goes into the
   catalog the moment it is read and is looked up in the background, so you can keep
   scanning without waiting. A book already cataloged is taken to be going back on the
-  shelf, and Shelf shows where: its number in shelf order and the books either side
-  (with **Add another copy** for when it really is a second one). One soft note for a
+  shelf, and Shelf shows where: its number in shelf order; press that line for the
+  books either side, or **Add a copy** when it really is a second one. One soft note for a
   new book, two for one already here, at the media volume, so they are heard with the ringer
   off. A new book shows its place too, once it is looked up.
-- **Read the number**, over the camera, for a book with no barcode or a worn one: hold the
-  printed ISBN line (on the copyright page, or "ISBN 978-…" on the back) in the box. It is
-  read on the phone, and taken only when its check digit is right.
+- The books scanned lately are listed, newest first, under the line at the bottom that
+  counts today's.
+- The round sign on the camera's picture is its light.
+- **No barcode?** has the other ways to add a book:
+- **Read the printed number**, for a worn barcode or none: hold the printed ISBN line (on the
+  copyright page, or "ISBN 978-…" on the back) in the box. It is read on the phone, and taken
+  only when its check digit is right. **Back to barcodes** ends it.
 - **Type a number** takes an ISBN, or an LCCN from the copyright page of a book printed
   before ISBNs. It opens on the number keyboard; **Letter keyboard** changes it, for an
   LCCN's letters or an ISBN-10's closing X.

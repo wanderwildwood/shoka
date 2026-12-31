@@ -6,7 +6,7 @@
     <string name="tab_shelf">Shelf order</string>
 
     <string name="light">Light</string>
-    <string name="read_number">Read the number</string>
+    <string name="read_number">Read the printed number</string>
     <string name="read_number_hint">Hold the ISBN line in the box</string>
 
     <string name="camera_needed">The camera reads the barcodes on the back of each book.</string>
@@ -20,23 +20,32 @@
     <string name="offline">No connection. It will be looked up when there is one.</string>
     <string name="no_call_number">No call number</string>
 
-    <string name="add_copy">Add another copy</string>
+    <string name="add_copy">Add a copy</string>
     <string name="copy_added">Copy added (×%1$d)</string>
 
     <string name="not_isbn">That barcode isn\'t an ISBN — on paperbacks it is often a price code. Look for the ISBN on the copyright page and type it in.</string>
 
-    <string name="position">No. %1$d</string>
-    <string name="of_total">of %1$d</string>
+    <string name="place_on_shelf">%1$d of %2$d on the shelf</string>
+    <string name="show_neighbors">Show its neighbors</string>
+    <string name="neighbors">Neighbors</string>
     <string name="after">After: %1$s</string>
     <string name="before">Before: %1$s</string>
     <string name="first_on_shelf">First on the shelf</string>
     <string name="last_on_shelf">Last on the shelf</string>
 
+    <string name="no_barcode">No barcode?</string>
+    <string name="back_to_barcodes">Back to barcodes</string>
     <string name="type_number">Type a number</string>
     <string name="search_title">Search by title</string>
     <string name="by_hand">Add by hand</string>
 
     <string name="recent">Just scanned</string>
+    <plurals name="books_today">
+        <item quantity="one">%1$d book today</item>
+        <item quantity="other">%1$d books today</item>
+    </plurals>
+    <string name="recent_books">Recent books</string>
+    <string name="earlier">Earlier</string>
 
     <string name="summary">%1$d books</string>
     <string name="summary_looking">%1$d looking up</string>
@@ -80,7 +89,7 @@
     <string name="needs_attention">To fix</string>
     <string name="unclassified_dewey">No Dewey number — by author</string>
     <string name="empty_shelf">Nothing cataloged yet. Scan a book, or add one on the Scan page.</string>
-    <string name="hint_scan_short">Point the camera at a barcode.</string>
+    <string name="hint_scan_short">Point at the barcode</string>
     <string name="recent_empty">Books you scan or add show here, newest first.</string>
     <string name="filter_none">No book matches “%1$s”.</string>
     <string name="attention_none">Nothing to fix: every book is found and has its number.</string>

@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScanLayoutTest {
-    @Test fun cameraIsShortOnTheKompakt() {
-        assertEquals(104, ScanLayout.cameraHeightDp(610))
+    @Test fun cameraMakesRoomForTheBook() {
+        assertEquals(140, ScanLayout.cameraHeightDp(610))
         assertEquals(180, ScanLayout.cameraHeightDp(850))
     }
 
