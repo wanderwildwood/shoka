@@ -100,6 +100,8 @@ fun ShelfApp(lib: Library) {
     var settings by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
     var byHand by rememberSaveable { mutableStateOf(false) }
+    // A book just typed in by hand opens on its fields, not only its page.
+    var typedIn by rememberSaveable { mutableStateOf(false) }
     val books by lib.books.collectAsStateWithLifecycle()
 
     // Back from Shelf order goes to Scan; only Back from Scan leaves the app. On this panel the
@@ -171,7 +173,7 @@ fun ShelfApp(lib: Library) {
         }
         when (tab) {
             0 -> ScanScreen(
-                lib, books, event, { event = it }, { editing = it },
+                lib, books, event, { event = it }, { editing = it }, { typedIn = true; editing = it },
                 neighbors, { neighbors = it }, recentOpen, { recentOpen = it },
             )
             else -> ShelfScreen(lib) { editing = it }
@@ -181,13 +183,14 @@ fun ShelfApp(lib: Library) {
     if (about) AboutDialog(onDismiss = { about = false })
     if (byHand) ByHandDialog(lib, { byHand = false }) { id ->
         event = Event.Added(id)
+        typedIn = true
         editing = id
     }
 
     editing?.let { id ->
         val book = books.firstOrNull { it.id == id }
-        if (book == null) editing = null
-        else EditDialog(lib, book) { editing = null }
+        if (book == null) { editing = null; typedIn = false }
+        else BookPage(lib, book, typedIn) { editing = null; typedIn = false }
     }
 }
 
@@ -246,6 +249,7 @@ private fun ScanScreen(
     event: Event?,
     setEvent: (Event?) -> Unit,
     open: (Long) -> Unit,
+    typeIn: (Long) -> Unit,
     neighbors: Long?,
     setNeighbors: (Long?) -> Unit,
     recentOpen: Boolean,
@@ -423,9 +427,9 @@ private fun ScanScreen(
     if (manual) ManualDialog(lib, { manual = false }) { isbn, id ->
         if (isbn != null) take(isbn) else if (id != null) setEvent(Event.Added(id))
     }
-    if (search) SearchDialog(lib, { search = false }) { id, typedIn ->
+    if (search) SearchDialog(lib, { search = false }) { id, byHand ->
         setEvent(Event.Added(id))
-        if (typedIn) open(id)
+        if (byHand) typeIn(id)
     }
 }
 

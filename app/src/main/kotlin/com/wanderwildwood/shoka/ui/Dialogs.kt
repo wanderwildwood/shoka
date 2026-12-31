@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -56,7 +55,6 @@ import com.wanderwildwood.shoka.Found
 import com.wanderwildwood.shoka.Isbn
 import com.wanderwildwood.shoka.Lccn
 import com.wanderwildwood.shoka.Library
-import com.wanderwildwood.shoka.Listen
 import com.wanderwildwood.shoka.Source
 import com.wanderwildwood.shoka.cloud.CheckResult
 import com.wanderwildwood.shoka.cloud.HomeAccount
@@ -257,7 +255,7 @@ fun SearchDialog(lib: Library, dismiss: () -> Unit, added: (Long, Boolean) -> Un
     }
 }
 
-/** Everything about one book, editable; corrections here are what the shelf order uses. */
+/** Everything about one book, editable, over its page ([BookPage]); corrections here are what the shelf order uses. */
 @Composable
 fun EditDialog(lib: Library, book: Book, dismiss: () -> Unit) {
     var title by remember(book.id) { mutableStateOf(book.title) }
@@ -288,10 +286,6 @@ fun EditDialog(lib: Library, book: Book, dismiss: () -> Unit) {
         source = if (ddc != book.ddc) Source.EDITED else book.source,
     )
 
-    val context = LocalContext.current
-    val recording by produceState<String?>(null, book.title, book.author) {
-        value = withContext(Dispatchers.IO) { Listen.find(context, book) }
-    }
     // Follows the numbers as they are typed, until set here against them.
     val guess = Book(id = 0, lc = book.lc, ddc = ddc).fictionGuess
     val isFiction = fiction ?: guess
@@ -358,20 +352,8 @@ fun EditDialog(lib: Library, book: Book, dismiss: () -> Unit) {
                         ).joinToString("  ·  ")
                         Column(Modifier.padding(vertical = 6.dp)) {
                             if (ids.isNotEmpty()) Note(ids)
-                            if (book.source.isNotEmpty()) {
-                                val words = mapOf(
-                                    Source.BY_HAND to stringResource(R.string.source_by_hand),
-                                    Source.EDITED to stringResource(R.string.source_edited),
-                                    Source.IMPORTED to stringResource(R.string.source_imported),
-                                    Source.OTHER_EDITION to stringResource(R.string.source_other_edition),
-                                )
-                                Note(stringResource(R.string.source, Source.shown(book.source) { words[it] }))
-                            }
+                            if (book.source.isNotEmpty()) Note(sourceLine(book.source))
                         }
-                    }
-                    // Listen only when Audio Reader has this book to play.
-                    recording?.let { key ->
-                        item(key = "listen") { DialogButton(stringResource(R.string.listen)) { Listen.open(context, key); dismiss() } }
                     }
                     if (book.isbn.isNotEmpty() || book.lccn.isNotEmpty()) {
                         item(key = "again") {

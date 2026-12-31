@@ -160,6 +160,14 @@
     <string name="by_hand_note">For a book with no barcode or number, or one the library doesn\'t know. The rest can go in on its page.</string>
 
     <string name="edit_heading">Book</string>
+    <string name="edit">Edit</string>
+    <!-- On a book's page. %1$s is Fiction or one of the genres -->
+    <string name="on_shelf">On the %1$s shelf</string>
+    <plurals name="copy_count">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
+    <string name="not_found_page">No catalog knows this one. Press Edit to fill it in.</string>
     <string name="field_year">Year</string>
     <string name="field_dewey">Dewey number</string>
     <string name="field_isbn">ISBN</string>
