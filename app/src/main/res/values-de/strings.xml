@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Shelf</string>
+
+    <string name="tab_scan">Scannen</string>
+    <string name="tab_shelf">Regalordnung</string>
+
+    <string name="light">Licht</string>
+    <string name="read_number">Nummer lesen</string>
+    <string name="read_number_hint">Halte die ISBN-Zeile im Rahmen</string>
+
+    <string name="camera_needed">Die Kamera liest die Barcodes auf der Rückseite jedes Buchs.</string>
+    <string name="camera_allow">Kamera erlauben</string>
+
+    <string name="hint_scan">Richte die Kamera auf den Barcode auf der Rückseite. Ein neues Buch wird hinzugefügt und im Hintergrund nachgeschlagen; bei einem, das schon hier ist, wird angezeigt, wohin es im Regal zurückgehört und welche Bücher links und rechts davon stehen.</string>
+    <string name="just_added">Zum Katalog hinzugefügt</string>
+
+    <string name="looking_up">Wird nachgeschlagen…</string>
+    <string name="not_found">Kein Katalog kennt dieses Buch. Tippe darauf, um es auszufüllen.</string>
+    <string name="offline">Keine Verbindung. Es wird nachgeschlagen, sobald es eine gibt.</string>
+    <string name="no_call_number">Keine Signatur</string>
+
+    <string name="add_copy">Weiteres Exemplar hinzufügen</string>
+    <string name="copy_added">Exemplar hinzugefügt (×%1$d)</string>
+
+    <string name="not_isbn">Dieser Barcode ist keine ISBN — bei Taschenbüchern ist es oft ein Preiscode. Suche die ISBN auf der Impressumseite und gib sie ein.</string>
+
+    <string name="position">Nr. %1$d</string>
+    <string name="of_total">von %1$d</string>
+    <string name="after">Danach: %1$s</string>
+    <string name="before">Davor: %1$s</string>
+    <string name="first_on_shelf">Erstes im Regal</string>
+    <string name="last_on_shelf">Letztes im Regal</string>
+
+    <string name="type_number">Nummer eingeben</string>
+    <string name="search_title">Nach Titel suchen</string>
+    <string name="by_hand">Von Hand hinzufügen</string>
+
+    <string name="recent">Gerade gescannt</string>
+
+    <string name="summary">%1$d Bücher</string>
+    <string name="summary_looking">%1$d werden nachgeschlagen</string>
+    <string name="summary_missing">%1$d nicht gefunden</string>
+    <string name="summary_offline">%1$d warten auf eine Verbindung</string>
+    <string name="retry">Erneut versuchen</string>
+
+    <string name="system_dewey">Dewey</string>
+    <string name="system_sections">Bereiche</string>
+    <string name="section_fiction">Belletristik</string>
+    <!-- In Shelf.genres order. -->
+    <string-array name="genres">
+        <item>Krimi &amp; Mystery</item>
+        <item>Science-Fiction</item>
+        <item>Fantasy</item>
+        <item>Horror</item>
+        <item>Liebesroman</item>
+        <item>Historische Romane</item>
+        <item>Kinder- und Jugendbücher</item>
+    </string-array>
+    <string name="section_none">Keine Dewey-Nummer — nach Autor</string>
+    <string name="section_count">%1$s  (%2$d)</string>
+    <string name="first_in_section">Erstes in %1$s</string>
+    <string name="last_in_section">Letztes in %1$s</string>
+    <string name="first_unnumbered">Erstes der Bücher ohne Dewey-Nummer</string>
+    <string name="last_unnumbered">Letztes der Bücher ohne Dewey-Nummer</string>
+    <!-- One per digit of Shelf.deweyClasses, 0 to 9. -->
+    <string-array name="dewey_classes">
+        <item>000 · Allgemeines, Informatik</item>
+        <item>100 · Philosophie, Psychologie</item>
+        <item>200 · Religion</item>
+        <item>300 · Sozialwissenschaften</item>
+        <item>400 · Sprache</item>
+        <item>500 · Naturwissenschaften</item>
+        <item>600 · Technik, Medizin, Hauswirtschaft</item>
+        <item>700 · Kunst, Musik, Sport</item>
+        <item>800 · Literatur</item>
+        <item>900 · Geschichte, Geografie, Reisen</item>
+    </string-array>
+    <string name="filter">Katalog durchsuchen</string>
+    <string name="needs_attention">Zu beheben</string>
+    <string name="unclassified_dewey">Keine Dewey-Nummer — nach Autor</string>
+    <string name="empty_shelf">Noch nichts katalogisiert. Scanne ein Buch oder füge auf der Seite Scannen eines hinzu.</string>
+    <string name="hint_scan_short">Richte die Kamera auf einen Barcode.</string>
+    <string name="recent_empty">Bücher, die du scannst oder hinzufügst, erscheinen hier, das neueste zuerst.</string>
+    <string name="filter_none">Kein Buch passt zu „%1$s“.</string>
+    <string name="attention_none">Nichts zu beheben: Jedes Buch ist gefunden und hat seine Nummer.</string>
+
+    <string name="settings">Einstellungen</string>
+    <string name="turn_with_phone">Mit dem Telefon seitlich drehen</string>
+    <string name="back">Zurück</string>
+    <plurals name="book_count">
+        <item quantity="one">%1$d Buch</item>
+        <item quantity="other">%1$d Bücher</item>
+    </plurals>
+    <string name="export_title">Export</string>
+    <string name="export_heading">Bibliothek speichern als</string>
+    <string name="export_fmt_sheet">Tabelle (CSV)</string>
+    <string name="export_fmt_sheet_note">Regalordnung, mit Bereichen und Signaturen</string>
+    <string name="export_fmt_goodreads">Goodreads (CSV)</string>
+    <string name="export_fmt_goodreads_note">LibraryThing und StoryGraph lesen sie auch</string>
+    <string name="export_fmt_librarything">LibraryThing (tab-getrennt)</string>
+    <string name="export_fmt_json">Sicherung (JSON)</string>
+    <string name="export_fmt_json_note">Jeder Datensatz, zum Wiederherstellen</string>
+    <plurals name="exported">
+        <item quantity="one">%1$d Buch in die Datei gespeichert.</item>
+        <item quantity="other">%1$d Bücher in die Datei gespeichert.</item>
+    </plurals>
+    <string name="export_failed">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="import_title">Bibliotheksdatei importieren</string>
+    <string name="import_note">LibraryThing, Goodreads, StoryGraph oder eine beliebige CSV</string>
+    <!-- The result line: "712 books added, 9 already here, 3 skipped" -->
+    <plurals name="import_added">
+        <item quantity="one">%1$d Buch hinzugefügt</item>
+        <item quantity="other">%1$d Bücher hinzugefügt</item>
+    </plurals>
+    <string name="import_already">%1$d schon vorhanden</string>
+    <string name="import_skipped">%1$d übersprungen</string>
+    <string name="import_none">Diese Datei enthält keine Bücher.</string>
+    <string name="import_unknown">Diese Datei ist keine Bibliotheksliste.</string>
+    <string name="import_failed">Diese Datei konnte nicht gelesen werden.</string>
+    <string name="skipped_title">Übersprungene Zeilen</string>
+    <string name="skipped_row">Zeile %1$d</string>
+    <string name="skipped_no_title">Kein Titel, keine ISBN oder keine LCCN.</string>
+    <string name="skipped_not_book">Kein Buchdatensatz.</string>
+    <string name="skipped_cut_short">Ein Anführungszeichen hier wird nie geschlossen. Zeilen danach wurden nicht gelesen.</string>
+
+    <string name="manual_title">Nummer eingeben</string>
+    <string name="manual_label">ISBN oder LCCN von der Impressumseite</string>
+    <string name="manual_bad">Das ist keine gültige ISBN oder LCCN.</string>
+    <!-- Under the empty number field: the keyboard's voice typing works here -->
+    <string name="manual_say">Sag es mit dem Mikrofon der Tastatur oder tippe die Buchstaben einer LCCN.</string>
+    <string name="manual_letters">Buchstabentastatur, für Sprache</string>
+    <string name="manual_numbers">Zahlentastatur</string>
+    <string name="manual_empty">Gib zuerst die Nummer ein.</string>
+    <!-- Under the number field when spoken words were turned into digits. %1$s is the number -->
+    <string name="manual_looked_up">Nachgeschlagen als %1$s</string>
+    <string name="add">Hinzufügen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+
+    <string name="search_heading">In der Library of Congress suchen</string>
+    <string name="field_title">Titel</string>
+    <string name="field_author">Autor</string>
+    <string name="search">Suchen</string>
+    <string name="searching">Suche läuft…</string>
+    <string name="search_none">Nichts gefunden. Versuche es mit weniger Wörtern oder füge es von Hand hinzu.</string>
+    <string name="search_offline">Keine Verbindung.</string>
+    <string name="search_empty">Gib einen Titel oder einen Autor ein, nach dem gesucht werden soll.</string>
+    <string name="add_by_hand">Nichts davon — von Hand hinzufügen</string>
+    <string name="by_hand_heading">Ein Buch von Hand hinzufügen</string>
+    <string name="by_hand_note">Für ein Buch ohne Barcode oder Nummer oder eines, das die Bibliothek nicht kennt. Der Rest lässt sich auf seiner Seite eintragen.</string>
+
+    <string name="edit_heading">Buch</string>
+    <string name="field_year">Jahr</string>
+    <string name="field_dewey">Dewey-Nummer</string>
+    <string name="field_isbn">ISBN</string>
+    <string name="field_copies">Exemplare</string>
+    <string name="source">Aus: %1$s</string>
+    <!-- Where a book's details came from, after "From:", beside the catalogs' own names -->
+    <string name="source_by_hand">von Hand</string>
+    <string name="source_edited">bearbeitet</string>
+    <string name="source_imported">importiert</string>
+    <string name="source_other_edition">einer anderen Ausgabe</string>
+    <string name="save">Speichern</string>
+    <string name="look_again">Erneut nachschlagen</string>
+    <!-- On a book's page, only when Audio Reader has a recording of it: opens it there -->
+    <string name="listen">Anhören</string>
+    <string name="delete">Löschen</string>
+    <string name="delete_armed">Löschen — erneut tippen</string>
+    <string name="edit_needs_title">Ein Buch braucht einen Titel.</string>
+    <string name="edit_bad_year">Ein Jahr hat bis zu vier Ziffern.</string>
+    <string name="edit_bad_dewey">Eine Dewey-Nummer beginnt mit drei Ziffern, wie 823.8.</string>
+    <string name="field_fiction">Belletristik</string>
+    <string name="field_genre">Regal</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+
+    <string name="cloud_heading">Nextcloud</string>
+    <string name="cloud_explain">Bewahre den Katalog in deinem Nextcloud auf, damit jedes Telefon, das beim selben Ordner angemeldet ist, dieselben Bücher hat. Eine Tabelle der Regalordnung wird daneben geschrieben. Gib die Serveradresse, deinen Anmeldenamen und ein App-Passwort ein; Testen prüft sie, ohne etwas zu behalten.</string>
+    <string name="cloud_server">Serveradresse</string>
+    <string name="cloud_sign_in">Anmelden</string>
+    <string name="cloud_browser">Stattdessen mit dem Browser anmelden</string>
+    <string name="cloud_test">Testen</string>
+    <string name="cloud_test_good">Das funktioniert. Nichts wurde behalten; tippe auf Anmelden, um es zu behalten.</string>
+    <string name="cloud_bad_address">Das ist keine Adresse. Gib den Namen des Servers ein, etwa cloud.example.org.</string>
+    <string name="cloud_not_found">Dieser Server konnte nicht gefunden werden. Prüfe die Schreibweise des Namens.</string>
+    <string name="cloud_certificate">Dem Zertifikat des Servers konnte nicht vertraut werden, daher wurde nichts an ihn gesendet. Prüfe die Adresse.</string>
+    <string name="cloud_not_nextcloud">Diese Adresse hat geantwortet, aber nicht als Nextcloud.</string>
+    <string name="cloud_other">Der Server hat so geantwortet, wie diese App es nicht versteht. Versuche es gleich noch einmal.</string>
+    <string name="cloud_user">Anmeldename</string>
+    <string name="cloud_app_password">App-Passwort</string>
+    <string name="cloud_app_password_note">Erstelle eines in Nextcloud unter Einstellungen, Sicherheit, Geräte und Sitzungen.</string>
+    <string name="cloud_waiting">Schließe die Anmeldung im Browser ab; dies wartet darauf.</string>
+    <string name="cloud_no_browser">Auf diesem Telefon gibt es keinen Browser. Gib stattdessen oben ein App-Passwort ein.</string>
+    <string name="cloud_unreachable">Dieser Server war nicht erreichbar.</string>
+    <string name="cloud_no_server">Gib zuerst die Adresse des Servers ein.</string>
+    <string name="cloud_missing">Fülle Serveradresse, Anmeldename und App-Passwort aus.</string>
+    <string name="cloud_signed_in">%1$s auf %2$s</string>
+    <!-- Under Nextcloud in Settings: login, server, folder -->
+    <string name="cloud_signed_in_folder">%1$s auf %2$s, Ordner %3$s</string>
+    <string name="cloud_off">Nicht eingerichtet</string>
+    <string name="cloud_syncing">Synchronisiere…</string>
+    <string name="cloud_failed">Die letzte Synchronisierung kam nicht durch. Sie versucht es nach der nächsten Änderung erneut.</string>
+    <string name="cloud_last">Zuletzt synchronisiert am %1$s</string>
+    <string name="cloud_folder">Ordner</string>
+    <string name="cloud_folder_note">Um den Katalog zu teilen, teile diesen Ordner in Nextcloud und melde das andere Telefon dort an.</string>
+    <string name="cloud_use_folder">Diesen Ordner nutzen</string>
+    <string name="pull_syncing">Synchronisiere…</string>
+    <string name="pull_up_to_date">Aktuell</string>
+    <string name="pull_failed">Die Synchronisierung kam nicht durch</string>
+    <string name="cloud_sync_now">Jetzt synchronisieren</string>
+    <string name="cloud_sign_out">Abmelden</string>
+    <string name="cloud_scan_qr">QR-Code scannen</string>
+    <string name="cloud_qr_note">Am Computer in Nextcloud: Persönliche Einstellungen → Sicherheit → Neues App-Passwort erstellen → QR-Code für mobile Apps anzeigen. Richte die Kamera darauf.</string>
+    <!-- The phone's Nextcloud account, the one Home (the launcher) holds. -->
+    <string name="home_account_use">Das Nextcloud-Konto des Telefons nutzen</string>
+    <!-- Login name, server without https:// -->
+    <string name="home_account_in_use">%1$s auf %2$s, von Home.</string>
+    <string name="home_account_stop">Nicht mehr nutzen</string>
+    <!-- %1$s: what stays, "books" -->
+    <string name="home_account_signed_out">Home ist von Nextcloud abgemeldet, also diese App auch. Deine %1$s bleiben auf dem Telefon.</string>
+    <string name="home_account_books">Bücher</string>
+    <string name="cloud_qr_not_login">Dieser QR-Code ist keine Nextcloud-Anmeldung.</string>
+
+    <string name="about">Über</string>
+    <string name="about_title">Shelf %1$s</string>
+    <string name="about_what">Scanne den Barcode eines Buchs, und es findet seine Signatur und listet dann die ganze Sammlung in Regalordnung auf.</string>
+    <string name="about_privacy_heading">Datenschutz</string>
+    <string name="about_privacy_lookups">Um ein Buch nachzuschlagen, sendet Shelf seine ISBN oder LCCN oder den gesuchten Titel und Autor an den Katalog der Library of Congress (lx2.loc.gov) und an Open Library (openlibrary.org). Die Library of Congress antwortet nur über unverschlüsseltes HTTP, daher ist, was an sie geht, nicht verschlüsselt. Wenn sie keine Dewey-Nummer für ein Buch hat, geht seine ISBN auch an die Nationalbibliothek des Landes: Norwegens (api.nb.no) für eine ISBN, die mit 978-82 beginnt, Deutschlands (services.dnb.de) für 978-3, Schwedens LIBRIS (libris.kb.se) für 978-91, Finnlands Finna (api.finna.fi) für 978-951 und 978-952, der Niederlande (jsru.kb.nl) für 978-90 und 978-94, Frankreichs (catalogue.bnf.fr) für 978-2 und 979-10, Polens (data.bn.org.pl) für 978-83, Portugals PORBASE (urn.porbase.org) für 978-972 und 978-989. Eine ISBN, die keiner davon kennt, geht an K10plus, den Verbundkatalog der deutschen Bibliotheken (sru.k10plus.de), und dann an Google Books (www.googleapis.com). Wenn die Library of Congress keine Dewey-Nummer für ein gefundenes Buch hatte, gehen Titel und Nachname des Autors ebenfalls unverschlüsselt wie der Rest an die Library of Congress, um eine andere Ausgabe mit einer zu finden; das geschieht von selbst, ohne Suche. Nichts anderes über dich oder deine Bücher geht mit, und nichts davon braucht ein Konto.</string>
+    <string name="about_privacy_cloud">Wenn du dich bei Nextcloud anmeldest, werden der Katalog und eine Tabelle der Regalordnung mit dem von dir gewählten Ordner auf diesem Server synchronisiert und mit jedem Telefon, das dort angemeldet ist; solange Shelf offen ist, prüft es diesen Ordner alle 15 Sekunden auf Bücher, die ein anderes Telefon hinzugefügt hat. Deine Anmeldedaten werden auf diesem Telefon gehalten. Nichts wird an den Hersteller der App gesendet.</string>
+    <string name="about_privacy_phone">Die Kamera liest Barcodes, gedruckte ISBNs und Nextclouds Anmeldecode auf dem Telefon; kein Bild wird behalten oder gesendet. Wenn Audio Reader installiert ist, fragt die Seite eines Buchs ihn auf dem Telefon, ob er dieses Buch hat. Es gibt keine Werbung, keine Analysen und kein Tracking. Tabellen, die du speicherst, gehen nur dorthin, wo du sie speichern willst. „Feed the llamas“ in Über öffnet eine Spenden-Seite (square.link) in deinem Browser, nur wenn du darauf tippst. Die App sendet dorthin nichts; wenn du spendest, wird die Zahlung auf dieser Seite von Square abgewickelt, nicht von dieser App.</string>
+    <string name="about_terms_heading">Bedingungen</string>
+    <string name="about_terms">Diese App ist freie Software unter der GNU General Public License, ausschließlich Version 3. Sie kommt ohne Gewährleistung: Nutze sie auf eigenes Risiko. Signaturen kommen aus den Katalogen und können falsch sein. Eine Spende über „Feed the llamas“ ist freiwillig und schaltet nichts frei: Die App ist mit oder ohne Spende dieselbe.</string>
+    <string name="about_open_source_heading">Open Source</string>
+    <string name="about_bundled">Gebaut mit Mudita MMD, AndroidX, Jetpack Compose, CameraX, OkHttp und Kotlin; Barcodes werden mit zxing-cpp gelesen und gedruckte Nummern mit Tesseract (mit Leptonica, libjpeg und libpng) und seinem englischen Modell; die Schriftart Lato und die Symbole von Material Symbols. Die vollständige Liste mit jeder Lizenz und ihrem Text steht unter Lizenzen.</string>
+    <string name="about_feed_the_llamas">Feed the llamas</string>
+    <string name="about_close">Schließen</string>
+    <string name="about_licences">Lizenzen</string>
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_source_head">Quellcode</string>
+    <string name="licences_no_text">%s braucht hier keinen Lizenztext.</string>
+    <string name="licences_licence">Shelf ist freie Software: GPL-3.0-only, Urheber wander wildwood. Worauf es aufbaut, behält seine eigenen Lizenzen, unten aufgeführt.</string>
+    <string name="licences_back">Zurück</string>
+    <string name="about_no_browser_address">Kein Browser installiert. Die Adresse ist %1$s.</string>
+    <string name="open_app_settings">App-Einstellungen öffnen</string>
+    <string name="camera_refused">Die Kamera ist für diese App ausgeschaltet. Erlaube sie in den Einstellungen der App und komm dann zurück.</string>
+    <string name="cloud_plain_http">Diese Adresse beginnt mit http://, das diese App nicht nutzt, weil es nicht verschlüsselt ist. Nutze die https://-Adresse des Servers.</string>
+    <string name="cloud_checking">Anmeldung wird beim Server geprüft…</string>
+    <string name="cloud_refused">Der Server hat diesen Benutzernamen und dieses App-Passwort nicht angenommen.</string>
+    <string name="licences_full_head">Vollständige Texte</string>
+    <string name="licences_full_gpl">GNU General Public License v3 (vollständiger Text)</string>
+    <string name="licences_full_apache">Apache License 2.0 (vollständiger Text)</string>
+    <string name="licences_full_ofl">SIL Open Font License 1.1 (vollständiger Text)</string>
+    <!-- shared-about: contact row + privacy section (edit in /opt/projects/shared-about) -->
+    <string name="about_write_to">An %1$s schreiben</string>
+    <string name="about_no_mail_app">Keine E-Mail-App installiert. Die Adresse ist %1$s.</string>
+    <!-- shared-about: what a screen reader says for an About drawer, the heading passed in -->
+    <string name="about_open_drawer">%1$s öffnen</string>
+    <string name="about_close_drawer">%1$s schließen</string>
+    <string name="about_intro_head">Was sie tut</string>
+    <string name="about_contact_head">Kontakt</string>
+    <string name="about_links_head">Links</string>
+    <string name="privacy_who_title">Wer wir sind</string>
+    <string name="privacy_who">Diese App wird von wander wildwood gemacht, einem unabhängigen Entwickler: eine Person, kein Unternehmen. Damit ist wander wildwood der Verantwortliche für alles, was die App selbst verarbeitet, und das ist sehr wenig: Was du eingibst, bleibt auf diesem Telefon. Das Einzige, was hinausgeht, sind die oben beschriebenen Abfragen: die ISBN oder LCCN eines Buchs oder der gesuchte Titel und Autor, gesendet an die Library of Congress und Open Library, Titel und Nachname des Autors eines gefundenen Buchs an die Library of Congress, um eine andere Ausgabe zu finden, eine ISBN an die Nationalbibliotheken, K10plus und Google Books wie oben, und, nur wenn du dich anmeldest, der in deinen eigenen Nextcloud-Server geschriebene Katalog. Der Entwickler erhält nichts.</string>
+    <string name="privacy_contact_title">Wie du uns erreichst</string>
+    <string name="privacy_contact">Schreib an email@wanderthe.dev, zu deinen Daten oder zu allem anderen.</string>
+    <string name="privacy_rights_title">Deine Rechte</string>
+    <string name="privacy_rights">Nach der DSGVO kannst du verlangen, die über dich gespeicherten Daten einzusehen, sie berichtigen oder löschen zu lassen, ihre Nutzung einzuschränken oder ihr zu widersprechen, eine Kopie mitzunehmen, eine Einwilligung zu widerrufen und dich bei einer Datenschutzbehörde zu beschweren. Da die App das, was sie speichert, nur auf deinem Telefon hält, kannst du das meiste selbst tun: bearbeite oder lösche ein Buch in der App, speichere den Katalog als Tabelle, lösche die App-Daten in den Android-Einstellungen oder deinstalliere die App. Was die Library of Congress, Open Library, die Nationalbibliotheken, K10plus und Google Books erhalten, ist von deren eigenen Datenschutzerklärungen abgedeckt. Ein eigener Server ist deiner: Was er behält, liegt bei dir.</string>
+    <string name="privacy_basis_title">Rechtsgrundlage und Speicherdauer</string>
+    <string name="privacy_basis">Die App gibt dem Entwickler keine personenbezogenen Daten, daher braucht der Entwickler dafür keine Rechtsgrundlage nach der DSGVO. Was die App auf diesem Telefon tut, tut sie für dich und deine eigene Nutzung. Wenn sie einen Dienst oder Server kontaktiert, tut sie das, um eine von dir genutzte Funktion bereitzustellen (Artikel 6 Absatz 1 Buchstabe b DSGVO).</string>
+    <string name="privacy_kept">Was die App auf diesem Telefon speichert, bleibt, bis du es löschst, die App-Daten in den Android-Einstellungen löschst oder die App deinstallierst. Alles, was außerhalb der App gespeichert, geteilt oder synchronisiert wird, bleibt dort, bis es dort entfernt wird. Wie lange ein Dienst oder Server eine Anfrage behält, bestimmt, wer ihn betreibt.</string>
+    <string name="privacy_home">Wenn Home, der Launcher des Autors, auf dem Telefon ist, folgt die App seinem Dunkelmodus-Schalter. Sie fragt Home nur, ob der Dunkelmodus an ist, und die Antwort bleibt auf dem Telefon.</string>
+    <string name="legal_updated">Zuletzt aktualisiert am 29. Dezember 2026.</string>
+    <!-- /shared-about -->
+    <string name="settings_dark">Dunkelmodus</string>
+    <string name="page_arrow_previous">Vorherige Seite</string>
+    <string name="page_arrow_next">Nächste Seite</string>
+</resources>
